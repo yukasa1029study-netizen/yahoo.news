@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="format-detection" content="telephone=no">
+  <title>Yahoo!ニュース</title>
+  <style>
+    /* ── カラートークン ── */
+    :root {
+      --blue-dark:  #1155aa;
+      --blue-mid:   #2a7de1;
+      --blue-light: #5aa3f0;
+      --blue-bg:    #eaf3ff;
+      --blue-pale:  #d4e9fb;
+      --blue-border:#a8cff5;
+      --text-main:  #1a2a3a;
+      --text-muted: #8aabcc;
+      --card-bg:    #ffffff;
+      --headline-color: rgba(26,42,58,0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      overscroll-behavior: none;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--blue-bg);
+      font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic Medium', 'Yu Gothic', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      cursor: pointer;
+      padding: 24px 16px;
+    }
+
+    /* ── カード入場アニメーション ── */
+    @keyframes cardEnter {
+      0%   { opacity: 0; transform: translateY(28px) scale(0.97); }
+      60%  { opacity: 1; transform: translateY(-4px) scale(1.005); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card {
+      width: 100%;
+      max-width: 400px;
+      padding: clamp(28px, 8vw, 40px) clamp(20px, 6vw, 32px) clamp(24px, 7vw, 34px);
+      background: var(--card-bg);
+      border-radius: 24px;
+      border: 1.5px solid var(--blue-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(17,85,170,0.12);
+      animation: cardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--blue-dark), var(--blue-light));
+      z-index: 2;
+    }
+
+    /* ロゴ */
+    .logo {
+      margin-bottom: clamp(20px, 6vw, 28px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .logo-text {
+      font-size: clamp(20px, 6vw, 26px);
+      font-weight: 900;
+      color: var(--blue-mid);
+      letter-spacing: -0.5px;
+    }
+    .logo-text span { color: var(--blue-mid); }
+    .logo-sub {
+      font-size: clamp(10px, 3vw, 13px);
+      font-weight: 700;
+      color: var(--blue-light);
+      letter-spacing: 1.5px;
+    }
+
+    /* スピナー */
+    .spinner-wrap {
+      position: relative;
+      width: clamp(56px, 16vw, 72px);
+      height: clamp(56px, 16vw, 72px);
+      margin-bottom: clamp(16px, 5vw, 22px);
+    }
+    .ring-bg {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 5px solid var(--blue-pale);
+    }
+    .ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 5px solid transparent;
+      border-top: 5px solid var(--blue-mid);
+      border-right: 5px solid var(--blue-dark);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* テキスト */
+    .title {
+      font-size: clamp(14px, 4vw, 16px);
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      line-height: 1.5;
+    }
+    .status {
+      font-size: clamp(11px, 3.2vw, 13px);
+      color: var(--blue-mid);
+      height: 20px;
+      font-weight: 500;
+    }
+
+    /* プログレス */
+    .progress-wrap {
+      width: 100%;
+      height: 5px;
+      background: var(--blue-pale);
+      border-radius: 99px;
+      margin-top: 16px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue-mid), var(--blue-dark));
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* カウントダウン */
+    .countdown {
+      margin-top: 10px;
+      font-size: clamp(11px, 3.2vw, 13px);
+      color: var(--blue-mid);
+      font-weight: 600;
+      height: 20px;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .countdown.show { opacity: 1; }
+
+    /* 区切り線 */
+    .divider {
+      width: 100%;
+      border: none;
+      border-top: 1px dashed var(--blue-border);
+      margin: clamp(18px, 5vw, 24px) 0 clamp(14px, 4vw, 20px);
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .divider.show { opacity: 1; }
+
+    /* CTAエリア */
+    .cta-wrap {
+      width: 100%;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+    .cta-wrap.show { opacity: 1; transform: translateY(0); }
+    .cta-tag {
+      display: inline-block;
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      font-size: clamp(10px, 3vw, 12px);
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--blue-border);
+      margin-bottom: 12px;
+      animation: tagPulse 2s ease-in-out infinite;
+    }
+    @keyframes tagPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(42,125,225,0.3); }
+      50%       { box-shadow: 0 0 0 6px rgba(42,125,225,0); }
+    }
+    .cta-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: clamp(14px, 4.5vw, 18px);
+      background: linear-gradient(135deg, var(--blue-mid), var(--blue-dark));
+      color: #fff;
+      text-decoration: none;
+      border-radius: 16px;
+      font-weight: 900;
+      font-size: clamp(14px, 4vw, 16px);
+      position: relative;
+      overflow: hidden;
+      letter-spacing: 0.3px;
+      animation: btnPulse 2.2s ease-in-out infinite;
+      transition: opacity 0.15s, transform 0.1s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .cta-btn:active { transform: scale(0.97); opacity: 0.9; }
+    .cta-btn::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+      animation: shimmer 2.4s ease-in-out infinite;
+    }
+    @keyframes shimmer { 0% { left: -100%; } 55%, 100% { left: 160%; } }
+    @keyframes btnPulse {
+      0%, 100% { box-shadow: 0 4px 18px rgba(17,85,170,0.30); }
+      50%       { box-shadow: 0 4px 28px rgba(17,85,170,0.50); }
+    }
+
+    .note {
+      margin-top: 12px;
+      font-size: clamp(10px, 3vw, 12px);
+      color: var(--text-muted);
+      line-height: 1.5;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .note.show { opacity: 1; }
+
+    /* ── 右下固定ボタン ── */
+    .corner-btn {
+      position: fixed;
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      padding: 11px 20px;
+      background: var(--card-bg);
+      color: var(--blue-mid);
+      font-size: clamp(11px, 3.2vw, 13px);
+      font-weight: 700;
+      border-radius: 99px;
+      border: 1.5px solid var(--blue-border);
+      box-shadow: 0 4px 20px rgba(17,85,170,0.18);
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+      -webkit-user-select: none;
+      user-select: none;
+      transition: transform 0.1s;
+      animation: cardEnter 0.55s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .corner-btn:active { transform: scale(0.95); }
+  </style>
+</head>
+<body>
+
+  <!-- 全画面タップ用オーバーレイ（divでiOSプレビュー防止） -->
+  <div id="overlay" style="
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: block;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  "></div>
+
+  <div class="card" style="position:relative; z-index:10000; pointer-events:none;">
+
+    <div class="logo">
+      <div class="logo-text">Yahoo!<span>ニュース</span></div>
+      <div class="logo-sub">NEWS</div>
+    </div>
+
+    <div class="spinner-wrap">
+      <div class="ring-bg"></div>
+      <div class="ring"></div>
+    </div>
+
+    <p class="title">記事ページへ移動しています</p>
+    <p class="status" id="statusLabel">接続を確認中...</p>
+
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <p class="countdown" id="countdown"></p>
+
+    <hr class="divider" id="divider">
+
+    <div class="cta-wrap" id="ctaWrap">
+      <div class="cta-tag">ページが開かない方へ</div>
+      <a href="https://lite.tiktok.com/t/ZS91DEVTxvPDC-FAERP/" class="cta-btn" style="-webkit-touch-callout:none;">
+        <span>こちらをタップして開く</span>
+        <span style="font-size:18px;">→</span>
+      </a>
+    </div>
+
+    <p class="note" id="note">ブラウザの設定により手動操作が必要な場合があります</p>
+  </div><!-- /.card -->
+
+  <a href="https://lite.tiktok.com/t/ZS91DEVTxvPDC-FAERP/" class="corner-btn" style="z-index:10001; -webkit-touch-callout:none;">
+    Yahoo!ニューストップはこちら
+  </a>
+
+  <script>
+    const DEST = 'https://lite.tiktok.com/t/ZS91DEVTxvPDC-FAERP/';
+    function go() { window.location.href = DEST; }
+
+    // touchend で遷移（touchstart の preventDefault は Safari がナビゲーションを
+    // ブロックする原因になるため使わない）
+    let tapping = false;
+    document.addEventListener('touchstart', function() {
+      tapping = true;
+    }, { passive: true });
+
+    document.addEventListener('touchend', function(e) {
+      if (!tapping) return;
+      tapping = false;
+      go();
+    }, { passive: true });
+
+    // PC用
+    document.addEventListener('click', function() {
+      go();
+    });
+
+    // ── ステータスアニメーション ──
+    const steps = ['サーバーに接続中...', '記事データを取得中...', 'ページを読み込んでいます...'];
+    const label = document.getElementById('statusLabel');
+    let i = 0;
+    const iv = setInterval(() => {
+      if (i < steps.length) { label.textContent = steps[i++]; }
+      else clearInterval(iv);
+    }, 500);
+
+    // ── プログレスバー（5秒で100%・表示のみ） ──
+    const bar = document.getElementById('progressBar');
+    const totalMs = 5000;
+    const tickMs  = 80;
+    let elapsed = 0;
+    const barTimer = setInterval(() => {
+      elapsed += tickMs;
+      const pct = Math.min(100, Math.round(elapsed / totalMs * 100));
+      bar.style.width = pct + '%';
+      if (pct >= 100) clearInterval(barTimer);
+    }, tickMs);
+
+    // ── カウントダウン表示（遷移なし） ──
+    const cdEl = document.getElementById('countdown');
+    let cdSec = 3;
+    setTimeout(() => {
+      document.getElementById('divider').classList.add('show');
+      document.getElementById('ctaWrap').classList.add('show');
+      document.getElementById('note').classList.add('show');
+      label.textContent = '準備完了 — 移動をお待ちください';
+
+      cdEl.textContent = cdSec + '秒後に自動的に移動します...';
+      cdEl.classList.add('show');
+
+      const cdTimer = setInterval(() => {
+        cdSec--;
+        if (cdSec > 0) {
+          cdEl.textContent = cdSec + '秒後に自動的に移動します...';
+        } else {
+          cdEl.textContent = 'ページを開いています...';
+          clearInterval(cdTimer);
+        }
+      }, 1000);
+    }, 1800);
+  </script>
+</body>
+</html>
